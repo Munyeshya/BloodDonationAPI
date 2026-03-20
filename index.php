@@ -4,6 +4,7 @@ $baseUrl = ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' :
     . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
 
 $apiUrl = $baseUrl . '/api.php';
+$appUrl = $baseUrl . '/app.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -42,9 +43,14 @@ $apiUrl = $baseUrl . '/api.php';
         <a class="navbar-brand fw-bold" href="#">
             Blood Donation API Docs
         </a>
-        <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger btn-sm">
-            Open API
-        </a>
+        <div class="d-flex gap-2">
+            <a href="<?= htmlspecialchars($appUrl) ?>" class="btn btn-light btn-sm">
+                Open Web App
+            </a>
+            <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger btn-sm">
+                Open API
+            </a>
+        </div>
     </div>
 </nav>
 
@@ -62,6 +68,7 @@ $apiUrl = $baseUrl . '/api.php';
                 <div class="d-flex flex-wrap gap-2">
                     <a href="#endpoints" class="btn btn-light text-danger fw-semibold">View Endpoints</a>
                     <a href="#examples" class="btn btn-outline-light">See Examples</a>
+                    <a href="<?= htmlspecialchars($appUrl) ?>" class="btn btn-warning fw-semibold">Open Web App UI</a>
                 </div>
             </div>
             <div class="col-lg-4">
@@ -154,36 +161,12 @@ $apiUrl = $baseUrl . '/api.php';
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><code>id</code></td>
-                            <td>Integer</td>
-                            <td>Unique donor identifier</td>
-                        </tr>
-                        <tr>
-                            <td><code>name</code></td>
-                            <td>String</td>
-                            <td>Full name of the donor</td>
-                        </tr>
-                        <tr>
-                            <td><code>blood_type</code></td>
-                            <td>String</td>
-                            <td>Blood group such as O+, A-, AB+, B+</td>
-                        </tr>
-                        <tr>
-                            <td><code>city</code></td>
-                            <td>String</td>
-                            <td>City where the donor is located</td>
-                        </tr>
-                        <tr>
-                            <td><code>phone</code></td>
-                            <td>String</td>
-                            <td>Contact phone number of the donor</td>
-                        </tr>
-                        <tr>
-                            <td><code>last_donation_date</code></td>
-                            <td>Date</td>
-                            <td>Date of the donor’s most recent blood donation</td>
-                        </tr>
+                        <tr><td><code>id</code></td><td>Integer</td><td>Unique donor identifier</td></tr>
+                        <tr><td><code>name</code></td><td>String</td><td>Full name of the donor</td></tr>
+                        <tr><td><code>blood_type</code></td><td>String</td><td>Blood group such as O+, A-, AB+, B+</td></tr>
+                        <tr><td><code>city</code></td><td>String</td><td>City where the donor is located</td></tr>
+                        <tr><td><code>phone</code></td><td>String</td><td>Contact phone number of the donor</td></tr>
+                        <tr><td><code>last_donation_date</code></td><td>Date</td><td>Date of the donor’s most recent blood donation</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -201,18 +184,12 @@ $apiUrl = $baseUrl . '/api.php';
                 </div>
                 <h5 class="fw-bold">Register a New Donor</h5>
                 <p>Create a new donor record in the database.</p>
-                <h6 class="fw-bold">Request Body</h6>
 <pre>{
   "name": "Daniel Kajuga",
   "blood_type": "O+",
   "city": "Kigali",
   "phone": "0788123456",
   "last_donation_date": "2025-10-01"
-}</pre>
-                <h6 class="fw-bold">Success Response</h6>
-<pre>{
-  "success": true,
-  "message": "Donor registered successfully."
 }</pre>
             </div>
         </div>
@@ -225,21 +202,6 @@ $apiUrl = $baseUrl . '/api.php';
                 </div>
                 <h5 class="fw-bold">Get All Donors</h5>
                 <p>Returns a list of all donor records.</p>
-                <h6 class="fw-bold">Success Response</h6>
-<pre>{
-  "success": true,
-  "message": "Donors fetched successfully.",
-  "data": [
-    {
-      "id": 1,
-      "name": "John Doe",
-      "blood_type": "O+",
-      "city": "Kigali",
-      "phone": "0788000001",
-      "last_donation_date": "2025-10-01"
-    }
-  ]
-}</pre>
             </div>
         </div>
 
@@ -272,11 +234,7 @@ $apiUrl = $baseUrl . '/api.php';
                     <code><?= htmlspecialchars($apiUrl) ?>?endpoint=emergency-donors</code>
                 </div>
                 <h5 class="fw-bold">Get Emergency Donors</h5>
-                <p>
-                    Returns donors who are considered eligible for emergency donation.
-                    In this implementation, a donor is treated as an emergency donor if the difference between
-                    the current date and the <code>last_donation_date</code> is at least 90 days.
-                </p>
+                <p>Returns donors who are eligible for emergency donation using the 90-day rule.</p>
             </div>
         </div>
 
@@ -288,11 +246,6 @@ $apiUrl = $baseUrl . '/api.php';
                 </div>
                 <h5 class="fw-bold">Delete Donor</h5>
                 <p>Deletes the donor record matching the provided donor ID.</p>
-                <h6 class="fw-bold">Success Response</h6>
-<pre>{
-  "success": true,
-  "message": "Donor deleted successfully."
-}</pre>
             </div>
         </div>
     </section>
@@ -306,91 +259,21 @@ $apiUrl = $baseUrl . '/api.php';
                 <ol class="mb-0">
                     <li>Open Postman</li>
                     <li>Create a new request</li>
-                    <li>Select the request method: GET, POST, or DELETE</li>
+                    <li>Select GET, POST, or DELETE</li>
                     <li>Paste the endpoint URL</li>
-                    <li>For POST requests, open the <strong>Body</strong> tab</li>
-                    <li>Choose <strong>raw</strong> and set the format to <strong>JSON</strong></li>
-                    <li>Send the request and inspect the JSON response</li>
+                    <li>For POST requests use raw JSON body</li>
+                    <li>Send request and inspect the JSON response</li>
                 </ol>
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h5 class="fw-bold">Example: Get All Donors</h5>
-<pre>GET <?= htmlspecialchars($apiUrl) ?>?endpoint=donors</pre>
-            </div>
-        </div>
-
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h5 class="fw-bold">Example: Register Donor</h5>
-<pre>POST <?= htmlspecialchars($apiUrl) ?>?endpoint=donors</pre>
-<pre>{
-  "name": "Alice Uwase",
-  "blood_type": "AB+",
-  "city": "Kigali",
-  "phone": "0788123000",
-  "last_donation_date": "2025-07-10"
-}</pre>
-            </div>
-        </div>
-
         <div class="card border-0 shadow-sm">
             <div class="card-body">
-                <h5 class="fw-bold">Example: Delete Donor</h5>
-<pre>DELETE <?= htmlspecialchars($apiUrl) ?>?endpoint=donors&id=3</pre>
+                <h5 class="fw-bold">Also Available</h5>
+                <p class="mb-2">This project includes a real browser-based interface for interacting with the API:</p>
+                <a href="<?= htmlspecialchars($appUrl) ?>" class="btn btn-danger">Open Web App UI</a>
             </div>
         </div>
-    </section>
-
-    <section class="mb-5">
-        <h2 class="fw-bold mb-3">HTTP Status Codes Used</h2>
-        <div class="card border-0 shadow-sm">
-            <div class="card-body table-responsive">
-                <table class="table table-bordered mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Status Code</th>
-                            <th>Meaning</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>200</td>
-                            <td>Request completed successfully</td>
-                        </tr>
-                        <tr>
-                            <td>201</td>
-                            <td>Resource created successfully</td>
-                        </tr>
-                        <tr>
-                            <td>404</td>
-                            <td>Endpoint or donor not found</td>
-                        </tr>
-                        <tr>
-                            <td>422</td>
-                            <td>Validation error or missing required data</td>
-                        </tr>
-                        <tr>
-                            <td>500</td>
-                            <td>Internal server or database connection error</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </section>
-
-    <section class="mb-5">
-        <h2 class="fw-bold mb-3">Notes and Limitations</h2>
-        <ul class="mb-0">
-            <li>This API is designed for academic demonstration and learning purposes.</li>
-            <li>No authentication is currently implemented.</li>
-            <li>Delete operations are public in this version and should be secured in production.</li>
-            <li>Input validation is basic and can be improved further.</li>
-            <li>Emergency donor status is based on a simple 90-day eligibility rule.</li>
-        </ul>
     </section>
 
 </div>
@@ -402,9 +285,10 @@ $apiUrl = $baseUrl . '/api.php';
                 <h5 class="fw-bold mb-1">Public Emergency Blood Donation API</h5>
                 <p class="mb-0 text-light">Simple REST API documentation page for capstone presentation and testing.</p>
             </div>
-            <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger">
-                Test Live Endpoint
-            </a>
+            <div class="d-flex gap-2">
+                <a href="<?= htmlspecialchars($appUrl) ?>" class="btn btn-light">Web App UI</a>
+                <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger">Test Live Endpoint</a>
+            </div>
         </div>
     </div>
 </footer>
