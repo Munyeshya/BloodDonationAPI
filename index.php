@@ -1,122 +1,413 @@
 <?php
-header("Content-Type: application/json; charset=UTF-8");
-require_once "db.php";
+$baseUrl = ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http')
+    . '://' . $_SERVER['HTTP_HOST']
+    . rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
 
-$method = $_SERVER['REQUEST_METHOD'];
-$endpoint = $_GET['endpoint'] ?? '';
+$apiUrl = $baseUrl . '/api.php';
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Donation API Documentation</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23b91c1c'/%3E%3Cpath d='M50 18 C50 18, 28 44, 28 58 a22 22 0 0 0 44 0 C72 44, 50 18, 50 18z' fill='white'/%3E%3C/svg%3E">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        pre {
+            background: #111827;
+            color: #f9fafb;
+            padding: 16px;
+            border-radius: 12px;
+            overflow-x: auto;
+        }
+        .endpoint-badge {
+            font-size: 0.8rem;
+            padding: 0.45rem 0.7rem;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+        .method-get { background: #d1fae5; color: #065f46; }
+        .method-post { background: #dbeafe; color: #1d4ed8; }
+        .method-delete { background: #fee2e2; color: #b91c1c; }
+        .hero {
+            background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+        }
+    </style>
+</head>
+<body class="bg-light">
 
-function sendJson(int $status, array $data): void
-{
-    http_response_code($status);
-    echo json_encode($data, JSON_PRETTY_PRINT);
-    exit;
-}
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">
+            Blood Donation API Docs
+        </a>
+        <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger btn-sm">
+            Open API
+        </a>
+    </div>
+</nav>
 
-if ($endpoint === 'donors' && $method === 'GET') {
-    $bloodType = trim($_GET['blood_type'] ?? '');
-    $city = trim($_GET['city'] ?? '');
+<section class="hero text-white py-5">
+    <div class="container py-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <span class="badge bg-light text-danger mb-3 px-3 py-2">PHP REST API • MySQL • JSON Responses</span>
+                <h1 class="display-5 fw-bold mb-3">Public Emergency Blood Donation API</h1>
+                <p class="lead mb-4">
+                    This API helps hospitals, NGOs, mobile apps, and emergency responders register blood donors,
+                    retrieve donor records, filter donors by blood type or city, identify emergency donors,
+                    and remove donor records when necessary.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="#endpoints" class="btn btn-light text-danger fw-semibold">View Endpoints</a>
+                    <a href="#examples" class="btn btn-outline-light">See Examples</a>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-lg">
+                    <div class="card-body text-dark p-4">
+                        <h5 class="fw-bold mb-3">Base API URL</h5>
+                        <div class="p-3 rounded bg-light border small">
+                            <code><?= htmlspecialchars($apiUrl) ?></code>
+                        </div>
+                        <hr>
+                        <p class="mb-2"><strong>Response Format:</strong> JSON</p>
+                        <p class="mb-2"><strong>Backend:</strong> PHP</p>
+                        <p class="mb-0"><strong>Database:</strong> MySQL</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-    $sql = "SELECT * FROM donors WHERE 1=1";
-    $params = [];
+<div class="container py-5">
 
-    if ($bloodType !== '') {
-        $sql .= " AND blood_type = ?";
-        $params[] = $bloodType;
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold">Register Donors</h5>
+                    <p class="text-muted mb-0">Create new blood donor records using a POST request.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold">Filter Donors</h5>
+                    <p class="text-muted mb-0">Search donors by blood type or city using query parameters.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold">Emergency Listing</h5>
+                    <p class="text-muted mb-0">Find donors eligible for emergency donation based on last donation date.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-body">
+                    <h5 class="fw-bold">Delete Donors</h5>
+                    <p class="text-muted mb-0">Remove donor records using the donor ID and DELETE method.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <section class="mb-5">
+        <h2 class="fw-bold mb-3">Overview</h2>
+        <p>
+            The Public Emergency Blood Donation API is designed to provide a simple and reliable way to manage donor information.
+            It allows systems to store donor records, retrieve all donors, search for donors by blood type or location,
+            identify emergency-ready donors, and delete donor records when required.
+        </p>
+        <p class="mb-0">
+            All endpoints return JSON responses. The API is suitable for integration with web applications,
+            hospital dashboards, mobile apps, and humanitarian support systems.
+        </p>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="fw-bold mb-3">Authentication</h2>
+        <p class="mb-0">
+            This version of the API does not require authentication. All endpoints are publicly accessible for demonstration
+            and academic purposes. In a production system, token-based authentication or admin authorization should be added,
+            especially for donor deletion and donor registration management.
+        </p>
+    </section>
+
+    <section class="mb-5">
+        <h2 class="fw-bold mb-3">Data Model</h2>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body table-responsive">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Field</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>id</code></td>
+                            <td>Integer</td>
+                            <td>Unique donor identifier</td>
+                        </tr>
+                        <tr>
+                            <td><code>name</code></td>
+                            <td>String</td>
+                            <td>Full name of the donor</td>
+                        </tr>
+                        <tr>
+                            <td><code>blood_type</code></td>
+                            <td>String</td>
+                            <td>Blood group such as O+, A-, AB+, B+</td>
+                        </tr>
+                        <tr>
+                            <td><code>city</code></td>
+                            <td>String</td>
+                            <td>City where the donor is located</td>
+                        </tr>
+                        <tr>
+                            <td><code>phone</code></td>
+                            <td>String</td>
+                            <td>Contact phone number of the donor</td>
+                        </tr>
+                        <tr>
+                            <td><code>last_donation_date</code></td>
+                            <td>Date</td>
+                            <td>Date of the donor’s most recent blood donation</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section id="endpoints" class="mb-5">
+        <h2 class="fw-bold mb-4">API Endpoints</h2>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-post">POST</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=donors</code>
+                </div>
+                <h5 class="fw-bold">Register a New Donor</h5>
+                <p>Create a new donor record in the database.</p>
+                <h6 class="fw-bold">Request Body</h6>
+<pre>{
+  "name": "Daniel Kajuga",
+  "blood_type": "O+",
+  "city": "Kigali",
+  "phone": "0788123456",
+  "last_donation_date": "2025-10-01"
+}</pre>
+                <h6 class="fw-bold">Success Response</h6>
+<pre>{
+  "success": true,
+  "message": "Donor registered successfully."
+}</pre>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-get">GET</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=donors</code>
+                </div>
+                <h5 class="fw-bold">Get All Donors</h5>
+                <p>Returns a list of all donor records.</p>
+                <h6 class="fw-bold">Success Response</h6>
+<pre>{
+  "success": true,
+  "message": "Donors fetched successfully.",
+  "data": [
+    {
+      "id": 1,
+      "name": "John Doe",
+      "blood_type": "O+",
+      "city": "Kigali",
+      "phone": "0788000001",
+      "last_donation_date": "2025-10-01"
     }
+  ]
+}</pre>
+            </div>
+        </div>
 
-    if ($city !== '') {
-        $sql .= " AND city = ?";
-        $params[] = $city;
-    }
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-get">GET</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=donors&amp;blood_type=O+</code>
+                </div>
+                <h5 class="fw-bold">Filter Donors by Blood Type</h5>
+                <p>Returns only donors matching the given blood type.</p>
+            </div>
+        </div>
 
-    $sql .= " ORDER BY id DESC";
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-get">GET</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=donors&amp;city=Kigali</code>
+                </div>
+                <h5 class="fw-bold">Filter Donors by City</h5>
+                <p>Returns only donors located in the specified city.</p>
+            </div>
+        </div>
 
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-    $donors = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-get">GET</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=emergency-donors</code>
+                </div>
+                <h5 class="fw-bold">Get Emergency Donors</h5>
+                <p>
+                    Returns donors who are considered eligible for emergency donation.
+                    In this implementation, a donor is treated as an emergency donor if the difference between
+                    the current date and the <code>last_donation_date</code> is at least 90 days.
+                </p>
+            </div>
+        </div>
 
-    sendJson(200, [
-        "success" => true,
-        "message" => "Donors fetched successfully.",
-        "data" => $donors
-    ]);
-}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="endpoint-badge method-delete">DELETE</span>
+                    <code><?= htmlspecialchars($apiUrl) ?>?endpoint=donors&amp;id=1</code>
+                </div>
+                <h5 class="fw-bold">Delete Donor</h5>
+                <p>Deletes the donor record matching the provided donor ID.</p>
+                <h6 class="fw-bold">Success Response</h6>
+<pre>{
+  "success": true,
+  "message": "Donor deleted successfully."
+}</pre>
+            </div>
+        </div>
+    </section>
 
-if ($endpoint === 'emergency-donors' && $method === 'GET') {
-    $stmt = $pdo->prepare("
-        SELECT * FROM donors
-        WHERE DATEDIFF(CURDATE(), last_donation_date) >= 90
-        ORDER BY id DESC
-    ");
-    $stmt->execute();
-    $donors = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    <section id="examples" class="mb-5">
+        <h2 class="fw-bold mb-4">Testing Examples</h2>
 
-    sendJson(200, [
-        "success" => true,
-        "message" => "Emergency donors fetched successfully.",
-        "data" => $donors
-    ]);
-}
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold">Postman Setup</h5>
+                <ol class="mb-0">
+                    <li>Open Postman</li>
+                    <li>Create a new request</li>
+                    <li>Select the request method: GET, POST, or DELETE</li>
+                    <li>Paste the endpoint URL</li>
+                    <li>For POST requests, open the <strong>Body</strong> tab</li>
+                    <li>Choose <strong>raw</strong> and set the format to <strong>JSON</strong></li>
+                    <li>Send the request and inspect the JSON response</li>
+                </ol>
+            </div>
+        </div>
 
-if ($endpoint === 'donors' && $method === 'POST') {
-    $input = json_decode(file_get_contents("php://input"), true);
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold">Example: Get All Donors</h5>
+<pre>GET <?= htmlspecialchars($apiUrl) ?>?endpoint=donors</pre>
+            </div>
+        </div>
 
-    $name = trim($input['name'] ?? '');
-    $bloodType = trim($input['blood_type'] ?? '');
-    $city = trim($input['city'] ?? '');
-    $phone = trim($input['phone'] ?? '');
-    $lastDonationDate = trim($input['last_donation_date'] ?? '');
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="fw-bold">Example: Register Donor</h5>
+<pre>POST <?= htmlspecialchars($apiUrl) ?>?endpoint=donors</pre>
+<pre>{
+  "name": "Alice Uwase",
+  "blood_type": "AB+",
+  "city": "Kigali",
+  "phone": "0788123000",
+  "last_donation_date": "2025-07-10"
+}</pre>
+            </div>
+        </div>
 
-    if ($name === '' || $bloodType === '' || $city === '' || $phone === '' || $lastDonationDate === '') {
-        sendJson(422, [
-            "success" => false,
-            "message" => "All fields are required."
-        ]);
-    }
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h5 class="fw-bold">Example: Delete Donor</h5>
+<pre>DELETE <?= htmlspecialchars($apiUrl) ?>?endpoint=donors&id=3</pre>
+            </div>
+        </div>
+    </section>
 
-    $stmt = $pdo->prepare("
-        INSERT INTO donors (name, blood_type, city, phone, last_donation_date)
-        VALUES (?, ?, ?, ?, ?)
-    ");
-    $stmt->execute([$name, $bloodType, $city, $phone, $lastDonationDate]);
+    <section class="mb-5">
+        <h2 class="fw-bold mb-3">HTTP Status Codes Used</h2>
+        <div class="card border-0 shadow-sm">
+            <div class="card-body table-responsive">
+                <table class="table table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Status Code</th>
+                            <th>Meaning</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>200</td>
+                            <td>Request completed successfully</td>
+                        </tr>
+                        <tr>
+                            <td>201</td>
+                            <td>Resource created successfully</td>
+                        </tr>
+                        <tr>
+                            <td>404</td>
+                            <td>Endpoint or donor not found</td>
+                        </tr>
+                        <tr>
+                            <td>422</td>
+                            <td>Validation error or missing required data</td>
+                        </tr>
+                        <tr>
+                            <td>500</td>
+                            <td>Internal server or database connection error</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 
-    sendJson(201, [
-        "success" => true,
-        "message" => "Donor registered successfully."
-    ]);
-}
+    <section class="mb-5">
+        <h2 class="fw-bold mb-3">Notes and Limitations</h2>
+        <ul class="mb-0">
+            <li>This API is designed for academic demonstration and learning purposes.</li>
+            <li>No authentication is currently implemented.</li>
+            <li>Delete operations are public in this version and should be secured in production.</li>
+            <li>Input validation is basic and can be improved further.</li>
+            <li>Emergency donor status is based on a simple 90-day eligibility rule.</li>
+        </ul>
+    </section>
 
-if ($endpoint === 'donors' && $method === 'DELETE') {
-    $id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+</div>
 
-    if ($id <= 0) {
-        sendJson(422, [
-            "success" => false,
-            "message" => "Valid donor id is required."
-        ]);
-    }
+<footer class="bg-dark text-white mt-5">
+    <div class="container py-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+                <h5 class="fw-bold mb-1">Public Emergency Blood Donation API</h5>
+                <p class="mb-0 text-light">Simple REST API documentation page for capstone presentation and testing.</p>
+            </div>
+            <a href="<?= htmlspecialchars($apiUrl) ?>?endpoint=donors" target="_blank" class="btn btn-danger">
+                Test Live Endpoint
+            </a>
+        </div>
+    </div>
+</footer>
 
-    $checkStmt = $pdo->prepare("SELECT * FROM donors WHERE id = ?");
-    $checkStmt->execute([$id]);
-    $donor = $checkStmt->fetch(PDO::FETCH_ASSOC);
-
-    if (!$donor) {
-        sendJson(404, [
-            "success" => false,
-            "message" => "Donor not found."
-        ]);
-    }
-
-    $stmt = $pdo->prepare("DELETE FROM donors WHERE id = ?");
-    $stmt->execute([$id]);
-
-    sendJson(200, [
-        "success" => true,
-        "message" => "Donor deleted successfully."
-    ]);
-}
-
-sendJson(404, [
-    "success" => false,
-    "message" => "Endpoint not found."
-]);
+</body>
+</html>
